@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -28,16 +29,11 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: |
-          pip install --upgrade pip
-          pip install pandas scikit-learn nltk networkx matplotlib customtkinter pyinstaller
+        shell: bash
+        run: pip install --upgrade pip pandas scikit-learn nltk networkx matplotlib customtkinter pyinstaller
       - name: Build executable
-        run: |
-          pyinstaller --noconfirm --onefile --windowed \
-            --name "SpamLens-AI" \
-            --collect-all customtkinter \
-            --add-data "data/SMSSpamCollection${{ matrix.sep }}data" \
-            app.py
+        shell: bash
+        run: pyinstaller --noconfirm --onefile --windowed --name "SpamLens-AI" --collect-all customtkinter --add-data "data${{ matrix.sep }}data" app.py
       - name: Rename binary
         shell: bash
         run: mv "${{ matrix.built }}" "${{ matrix.artifact }}"
