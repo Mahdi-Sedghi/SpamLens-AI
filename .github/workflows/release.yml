@@ -1,0 +1,47 @@
+name: Build & Release SpamLens AI
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            sep: ";"
+            artifact: SpamLens-AI-Windows.exe
+            built: dist/SpamLens-AI.exe
+          - os: ubuntu-latest
+            sep: ":"
+            artifact: SpamLens-AI-Linux
+            built: dist/SpamLens-AI
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas scikit-learn nltk networkx matplotlib customtkinter pyinstaller
+      - name: Build executable
+        run: |
+          pyinstaller --noconfirm --onefile --windowed \
+            --name "SpamLens-AI" \
+            --collect-all customtkinter \
+            --add-data "data/SMSSpamCollection${{ matrix.sep }}data" \
+            app.py
+      - name: Rename binary
+        shell: bash
+        run: mv "${{ matrix.built }}" "${{ matrix.artifact }}"
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}
